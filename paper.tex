@@ -1,0 +1,452 @@
+% Compile with XeLaTeX. Open Sans SemiBold is used for the title if available.
+\documentclass[11pt,a4paper,twoside]{article}
+\usepackage[inner=26mm,outer=26mm,top=26.7mm,bottom=26mm,headheight=16pt,headsep=6.5mm,footskip=14mm]{geometry}
+\usepackage[no-math]{fontspec}
+\IfFontExistsTF{Open Sans Semibold}{\newfontfamily\titleface{Open Sans Semibold}}{\newcommand{\titleface}{\sffamily\bfseries}}
+\newfontfamily\refroman{Latin Modern Roman}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,mathtools,amssymb,amsthm}
+\usepackage{xcolor,fancyhdr,titlesec}
+\definecolor{ink}{HTML}{172432}
+\definecolor{navy}{HTML}{183653}
+\definecolor{teal}{HTML}{006B61}
+\definecolor{ruleblue}{HTML}{8299A8}
+\usepackage[unicode,colorlinks,linkcolor=teal,citecolor=teal,urlcolor=teal]{hyperref}
+\hypersetup{pdftitle={A proof of Podewski’s conjecture in characteristic zero},pdfauthor={Adam Henriksson},pdfsubject={Revised December 30, 2026}}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[LE,RO]{\small\sffamily\color{teal}\thepage}
+\fancyhead[LO,RE]{\small\sffamily\color{navy}A proof of Podewski's conjecture in characteristic zero}
+\renewcommand{\headrule}{{\color{ruleblue}\hrule height .36pt width\headwidth\vskip-.36pt}}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\small\sffamily\color{teal}\thepage}\renewcommand{\headrule}{}}
+\setlength{\parindent}{12pt}
+\setlength{\parskip}{1pt}
+\setlength{\emergencystretch}{1.2em}
+\linespread{1.035}
+\raggedbottom
+\clubpenalty=10000 \widowpenalty=10000 \displaywidowpenalty=10000
+\titleformat{\section}{\sffamily\Large\bfseries\color{navy}}{\thesection.}{.55em}{}
+\titlespacing*{\section}{0pt}{17pt plus 3pt minus 3pt}{9pt plus 1pt minus 2pt}
+\newtheoremstyle{field}{8pt plus 2pt minus 2pt}{8pt plus 2pt minus 2pt}{\normalfont}{}{\color{navy}\bfseries}{.}{.5em}{}
+\theoremstyle{field}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newcommand{\lead}[1]{\par\addvspace{5pt}\noindent{\color{navy}\bfseries #1.}\enspace\ignorespaces}
+\newcommand{\Q}{\mathsf{Q}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\I}{\mathbf{1}}
+\newcommand{\family}{\mathcal{B}}
+\newcommand{\code}{\mathcal{C}}
+\newcommand{\interval}{\mathcal{I}}
+\numberwithin{equation}{section}
+\begin{document}
+\color{ink}
+\thispagestyle{plain}
+\vspace*{-3pt}
+\begingroup\centering
+{\titleface\fontsize{17.07}{21}\selectfont\color{navy}A proof of Podewski’s conjecture in characteristic zero\par}
+\vspace{14pt}
+{\fontsize{12.2}{14.2}\selectfont\color{navy}Adam Henriksson\par}
+{\sffamily\small\color{teal}Revised December 30, 2026\par}
+\endgroup
+\vspace{21pt}
+
+\begingroup\fontsize{10.75}{13.28}\selectfont
+\noindent\textcolor{navy}{\textbf{Abstract.}}\enspace
+An infinite field is minimal if every subset definable with parameters is finite or cofinite. We prove that every minimal field of characteristic zero is algebraically closed. The main step is to rule out a definable family of finite sets such that every finite subset of the field lies in some member of the family. Suppose such a family exists. For each $k\ge1$ we use Gaussian weights on a lattice to find a member $B$ of the family, a field element $t$ and an affine map sending exactly one of the two square roots of $t-4i$ into $B$ for at least $k/4096$ indices $0\le i<k$. Independent changes of sign and a counting argument then give a single formula that defines each set $\{0,\ldots,n\}$ as its parameters vary. It follows that the nonnegative integers are definable, contradicting minimality. We present a computer-assisted proof, verified in Lean. The results have not been independently reviewed.
+\par\endgroup
+
+\section{Introduction}
+
+Podewski~\cite{P} conjectured that every minimal field is algebraically closed. Wagner~\cite{W} proved this in positive characteristic. We prove the remaining case.
+
+\begin{theorem}\label{main}
+Let $F$ be a field of characteristic zero. Suppose every subset of $F$ definable in the language of rings, with parameters from $F$, is finite or cofinite. Then every nonconstant polynomial over $F$ has a root in $F$.
+\end{theorem}
+
+Minimality is assumed only for $F$. Requiring it of every elementary extension of $F$ would give strong minimality.
+
+\lead{Related work}
+Krupi\'nski, Tanovi\'c and Wagner~\cite{KTW} proved the conjecture for symmetric minimal fields and showed that a counterexample would admit a definable partial order with an infinite chain. Koenigsmann proved the conjecture for ample fields~\cite[Section~6.2]{BF}. Conant, Freitag, Terry and Ye~\cite[Corollary~5.6]{CFTY} proved it for bounded fields, i.e.\ fields having only finitely many separable extensions of each degree. Fukuzaki~\cite[Section~2]{Fuk} reduced the conjecture to ruling out a formula $\psi(x,y)$ with the following property. For each $n$, there are cofinitely many $b$ for which both $\{x:\psi(x,b)\}$ and its complement have at least $n$ elements.
+
+A family $(B_b)_{b\in F^m}$ of finite subsets of $F$ is \emph{cofinal} if for every finite $S\subset F$ there is a $b$ with $S\subseteq B_b$. We call the family definable if one formula $B(b,x)$ defines $x\in B_b$. We allow fixed parameters in this formula. The length $m$ of $b$ is fixed, whereas $|B_b|$ may be arbitrarily large.
+
+\begin{theorem}\label{family}
+In a minimal expansion of a field of characteristic zero there is no definable cofinal family of finite sets.
+\end{theorem}
+
+Here minimality refers to sets definable with parameters in the expanded language. For Theorem~\ref{main} we need only the case $m=1$ in the language of rings.
+
+Suppose such a family exists. Given $n$, choose $B_b$ containing $0,\ldots,n$. The difficulty is to remove the other elements by a formula independent of $n$. We show that for each $k\ge1$ we can choose at least $k/4096$ of the integers $0,\ldots,k-1$ so that one formula defines every subset of the chosen integers as its parameters vary. For a suitable $k$, we recover $\{0,\ldots,n\}$ by rescaling the difference set of two such subsets and intersecting it with $B_b$.
+
+\section{Reduction to a family of finite sets}\label{reduction}
+
+We adapt the reduction of Krupi\'nski, Tanovi\'c and Wagner~\cite[Proposition~2.3 and proof of Theorem~1]{KTW} to work entirely in the given field $F$. Throughout this section we assume the hypotheses of Theorem~\ref{main}. Write $\Q_x P(x)$ if all but finitely many $x\in F$ satisfy $P(x)$. By an observation of Pillay~\cite[Lemma~2.1]{KTW}, for a definable $P$ we have
+\[
+  \Q_x P(x) \quad\Longleftrightarrow\quad
+  \exists u\,\forall x\,\big(P(x)\lor P(x+u)\big).
+\]
+In fact, if the complement $S$ is finite, take $u$ outside $S-S$. Conversely, two translates of a finite set cannot cover $F$. By minimality these are the only cases. In particular, if $P(x,b)$ is definable, so is the set of $b$ for which $\Q_xP(x,b)$.
+
+Suppose that, for some definable binary relation $D$, we have
+\[
+       \Q_x\Q_yD(x,y),\qquad \neg\Q_y\Q_xD(x,y).
+\]
+Let $S=\{x:\neg\Q_y D(x,y)\}$ and put
+\[
+       B_y=S\cup\{x:D(x,y)\ \land\ \neg\Q_w D(w,y)\}.
+\]
+Here $S$ is finite. The second set is empty if the column $\{x:D(x,y)\}$ is cofinite, and otherwise it is finite. The set of $y$ for which the column is cofinite is definable and, by the second assumption, finite. Thus each $x$ belongs to $B_y$ for cofinitely many $y$. Intersecting these cofinite sets for finitely many $x$ proves cofinality.
+
+It follows from Theorem~\ref{family} that the two quantifiers commute on all definable binary relations with parameters. We explain why this implies algebraic closure. For a tuple $w$ let $\Q_w$ denote iteration over its coordinates. Adjacent quantifiers can be interchanged since the other variables can be taken as parameters. Call a definable set $A\subseteq F^r$ \emph{large} if $\Q_w(w\in A)$. In $F^0$ this means that $A$ contains the empty tuple. By induction on $r$, exactly one of $A$ and its complement is large. The intersection of two large sets is large.
+
+\begin{lemma}\label{dim}
+Suppose the cofinite quantifiers commute. If $R\subseteq F^{r+1}\times F^r$ is definable and its projection onto $F^{r+1}$ is large, some $y\in F^r$ is related to infinitely many inputs.
+\end{lemma}
+\begin{proof}
+First consider a definable relation $T(x,u)$ with $s\ge 1$ input coordinates and one output $u\in F$, and suppose $\Q_x\exists u\,T(x,u)$. We claim that we can fix $u$ and omit one input coordinate so that the projection of $\{x:T(x,u)\}$ onto the remaining $s-1$ coordinates is large.
+
+For $s=1$ any pair in $T$ will do. For $s>1$ write $x=(z,w)$ with $z\in F$. If
+\[
+                  \Q_w\Q_u\exists z\, T(z,w,u),
+\]
+we can move $\Q_u$ to the outside, fix $u$ and omit $z$. Otherwise, for a large set of tuples $w$, only finitely many $u$ occur as $z$ varies. By hypothesis, $\Q_z\exists u\,T(z,w,u)$ also holds on a large set of tuples $w$. For each $w$ in the intersection, one of the finitely many $u$ occurs for cofinitely many $z$, since each of the corresponding sets of $z$ is finite or cofinite. Apply the claim by induction to
+\[
+                    T'(w,u)\ \Longleftrightarrow\ \Q_z T(z,w,u).
+\]
+This fixes $u$ and omits one coordinate of $w$. Reinstating $z$ gives a large projection as required. Indeed, each tuple in the large projection for $T'$ has a completion $w$ which works for cofinitely many $z$.
+
+Now suppose all inverse fibres of $R$ are finite. If $r>0$, apply the claim with $T$ the projection of $R$ retaining only its first output. Fix that output in $R$ and omit the indicated input. The new relation still has large domain, and each inverse fibre is a projection of a finite set. Repeating this leaves one input and no outputs. Its domain would be both finite and cofinite.\qedhere
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{main} assuming Theorem~\ref{family}]
+We adapt an argument of Wheeler, also used by Pillay, following~\cite[proof of Theorem~1]{KTW}. Suppose $E/F$ is a finite extension of degree $a>1$. Choose a basis and identify $E$ with $F^a$. Addition, multiplication and the inclusion of $F$ in $E$ are definable in these coordinates using the structure constants and the coordinates of $1$.
+
+For $y=(y_1,\ldots,y_{a-1})\in F^{a-1}$ put
+\[
+                f_y(X)=X^a+\sum_{j=1}^{a-1}y_jX^j .
+\]
+Relate $x\in E$ to $y$ if $x=y_1$ or if $f_y(x)=c$ for some $c\in F\setminus f_y(F)$. This is a definable relation. The first alternative takes care of all $x\in F$. For $x\notin F$, the characteristic polynomial of multiplication by $x$ on $E$ has the form $f_y(X)-c$. It annihilates $x$ by Cayley--Hamilton applied to $1$, and has no root in $F$ since multiplication by $x-b$ is invertible for every $b\in F$. Thus $c\notin f_y(F)$.
+
+On the other hand, for fixed $y$ the image $f_y(F)$ is infinite, as each value is taken at most $a$ times. It is definable, hence cofinite. Each omitted value gives at most $a$ choices for $x$ in $E$, and the first alternative adds only one. This contradicts Lemma~\ref{dim}. Consequently $F$ has no proper finite extension and is algebraically closed.
+\end{proof}
+
+
+\section{Changing the signs of square roots}\label{signs}
+
+For the proof of Theorem~\ref{family} we work in the expanded language. Every element of $F$ has a square root. Indeed, the set of squares is definable and infinite, so it is cofinite. Given $x\ne0$, we may then choose $u\ne0$ such that both $u$ and $xu$ are squares. Dividing gives the assertion. This is the case $n=2$ of~\cite[Lemma~3.2]{KTW}.
+
+Let $a_1,\ldots,a_\ell$ be distinct elements of $F$. Consider first a single root $r$ of $r^2=t-a_1$. For any definable $P\subseteq F$, the sets $P$ and $-P$ are both finite or both cofinite. Thus $P(r)$ and $P(-r)$ can differ for only finitely many $r$, and hence for only finitely many $t$. We need the same conclusion for several roots depending on the same $t$.
+
+\begin{lemma}\label{sign}
+Let $P$ be a definable subset of $F^\ell$. For all but finitely many $t\in F$, if $r_i^2=t-a_i$ for $1\le i\le\ell$, then
+\[
+ P(r_1,\ldots,r_\ell)\quad\Longleftrightarrow\quad
+ P(\epsilon_1 r_1,\ldots,\epsilon_\ell r_\ell)
+\]
+for every choice of $\epsilon_i\in\{1,-1\}$.
+\end{lemma}
+\begin{proof}
+Call a sign vector a \emph{period} if the equivalence holds for all choices of the roots for cofinitely many $t$. The periods form a group under multiplication. For a fixed sign vector the condition on $t$ that the equivalence hold for every choice of the roots is definable. Thus a vector which is not a period works at only finitely many $t$. Since there are finitely many vectors, there is a finite set $E$ outside which every vector that works at the given $t$ is a period.
+
+We first find a function $g:F\to\{1,-1\}$ with $g(0)\ne g(1)$ such that
+\begin{equation}\label{affine}
+               \big(g(y+za_i)\big)_{i=1}^\ell
+             \quad\text{is a period for every }y\in F,\ z\in F^\times .
+\end{equation}
+It suffices to do this for a finite list of pairs $(y,z)$. Indeed, each condition on $g$ involves finitely many values and hence defines a closed set in the compact product $\{1,-1\}^F$.
+
+Fix such a list. Let $D$ consist of $0,1$ and all $y+za_i$ on the list. Choose $w_z^2=1/z$ for each of the slopes. Given $t$ and roots $R_b^2=t-b$ for $b\in D$, write down, for each pair and each sign vector $\delta$, the truth value of
+\begin{equation}\label{entries}
+                     P\big((\delta_i w_z R_{y+za_i})_{i=1}^\ell\big).
+\end{equation}
+The entries for $(y,z)$ concern the roots at $(t-y)/z$. For any prescribed table of truth values, the set of $q\in F$ for which some $t$ and some roots give this table and satisfy $R_0=qR_1$ is definable. The table is finite, so this takes just a finite conjunction and existential quantification. By minimality, membership in this set is unchanged on replacing $q$ by $-q$, except for finitely many $q$. Let $H$ be the union of the exceptional sets over all tables. It is finite.
+
+The reason for using the quotient of two roots is that it determines $t$. In fact $t=q^2(t-1)$, whence
+\[
+                       q^2\ne1,\qquad t=\frac{q^2}{q^2-1}.
+\]
+Choose $t$ outside $D$, avoiding also the values given by $q\in H$ with $q^2\ne1$, and such that $(t-y)/z\notin E$ for every pair on the list. Only finitely many values have been excluded. Choose roots $R_b$, form the table and put $q=R_0/R_1$. The same table can be realized with quotient $-q$, necessarily at the same $t$. Write the new roots as $g(b)R_b$. Then $g(0)\ne g(1)$. For each pair, the vectors in~\eqref{entries} run through all choices of the roots at $(t-y)/z$. Equality of the two tables therefore shows that the vector in~\eqref{affine} works there. By the choice of $t$ it is a period. Extend $g$ arbitrarily off $D$. This proves the finite assertion and hence~\eqref{affine}.
+
+It remains to change one sign at a time. Put $J=\{a_1,\ldots,a_\ell\}$ and fix $a\in J$. Start with $g_b=g$ for each $b\in J$. Taking $y=x-az$ in~\eqref{affine}, we see that the vector
+\[
+                        \big(g_b(x+(b-a)z)\big)_{b\in J}
+\]
+is a period for all $x$ and all but finitely many $z$. We preserve this property and the nonconstancy of $g_a$ while making each of the other functions identically $1$.
+
+To do this for $b\ne a$, choose $u,w$ with $g_a(u)\ne g_a(w)$, and put $v=(w-u)/2$ and $d=-v/(b-a)$. Multiply the vector at $(x,z)$ by the one at $(x+v,z+d)$. The product is still a period provided both $z$ and $z+d$ avoid the finitely many excluded slopes. The new function at each label $c\in J$ is
+\[
+             g'_c(s)=g_c(s)g_c\big(s+v+(c-a)d\big).
+\]
+In particular $g'_b=1$ identically, and all functions already identically $1$ stay so. At $a$ we have
+\[
+              g'_a(u)g'_a(u+v)=g_a(u)g_a(w)=-1.
+\]
+Thus $g'_a$ is nonconstant. After treating all $b\ne a$, choose $x$ with $g_a(x)=-1$ for the resulting function, and choose any allowed $z$. This gives the change of sign at $a$ alone. Taking products gives every sign vector, and the union of their exceptional sets is finite.
+\end{proof}
+
+
+\section{One affine map for several pairs of roots}\label{lattice}
+
+Let $B\subset F$ be finite and nonempty. For $r\ne0$, we can send $r$ into $B$ and $-r$ outside $B$ by an affine map $y\mapsto Z+Vy$, since the images of two distinct points can be prescribed arbitrarily. We need the same $B,Z,V$ to work for many pairs.
+
+\begin{proposition}\label{test}
+Let $F$ be a field of characteristic zero in which every element has a square root. Let $\family$ be a cofinal family of finite subsets of $F$. For each positive integer $k$ there are infinitely many $t\in F$ for which some $B\in\family$ and $Z,V\in F$ satisfy
+\begin{equation}\label{many}
+  \#\big\{0\le i<k:\ \exists r\in F,\ r^2=t-4i,\
+          \I_B(Z+Vr)\ne\I_B(Z-Vr)\big\}\ \ge\ k/4096 .
+\end{equation}
+\end{proposition}
+
+Here $\I_B$ denotes the indicator of $B$. The family need not be definable. We prove the proposition by counting pairs of lattice points with Gaussian weights. Each $i$ gives a finite quotient of the lattice, and residues in two consecutive quotients can be prescribed independently. We choose the lattice so that a single weight suffices to compare the counts for all $i$.
+
+\lead{The lattice}
+Take $k\ge2$ and let $d=2^k$. Choose a real number $c>1$ with $c^d\le2$. Take any integer $N>ck/(c-1)$ and put
+\[
+ t=4N+1,\qquad a_i=N-i,\qquad r_i^2=4a_i+1,\qquad
+ h_i=(r_i-1)/2\qquad (0\le i<k).
+\]
+Thus $r_i^2=t-4i$ and $h_i^2+h_i=a_i$. The factor $4$ in~\eqref{many} lets us use the latter identity with integral coefficients.
+
+Let $L$ be the free abelian group with basis $e_S$, one for each subset $S$ of $\{0,\ldots,k-1\}$. Define an additive map $e:L\to F$ by
+\[
+                         e(e_S)=\prod_{i\in S}h_i .
+\]
+Its image contains the integers. We do not require the products to be linearly independent. On each pair of coordinates $S,S\cup\{i\}$, where $i\notin S$, let $H_i$ act on column vectors by the matrix
+\[
+              \begin{pmatrix}0&a_i\\1&-1\end{pmatrix}.
+\]
+It follows from $h_i^2=a_i-h_i$ that $e(H_i v)=h_i e(v)$. Put $R_i=2H_i+I$. Then
+\[
+             R_i^2=(4a_i+1)I,\qquad e(R_i v)=r_i e(v).
+\]
+In particular $R_i$ is injective and $Q_i=L/R_i L$ is finite, since $R_i L$ contains $(4a_i+1)L$. For $j=i+1$ the odd integers $4a_i+1$ and $4a_j+1$ differ by four and are relatively prime. Hence $R_iL+R_jL=L$, and the map from $L$ to $Q_i\times Q_j$ is onto.
+
+For $z,v\in L$ put
+\begin{equation}\label{pair}
+             (x_i,y_i)=(z+v+H_i v,\ z-H_i v).
+\end{equation}
+As $(z,v)$ runs through $L^2$, each pair of points with the same residue in $Q_i$ occurs exactly once. Indeed $x_i-y_i=R_i v$ determines $v$ and then $z=y_i+H_i v$. Moreover
+\begin{equation}\label{evaluate}
+ \big(e(x_i),e(y_i)\big)=(Z+Vr_i,Z-Vr_i),\qquad
+ Z=e(z)+e(v)/2,\quad V=e(v)/2 .
+\end{equation}
+These $Z,V$ are independent of $i$.
+
+\lead{The weights}
+For $x=\sum_S x_S e_S$ put
+\[
+ w_S=\prod_{i\in S}a_i,\qquad
+ f(x)=\sum_S w_S x_S^2,\qquad
+ g_u(x)=\exp(-\pi u f(x)),\qquad T_u=\sum_{x\in L}g_u(x)
+\]
+for real $u>0$. Write $G_u(A)=\sum_{x\in A}g_u(x)$ for $A\subseteq L$. We use two estimates,
+\begin{align}
+ T_u&\le 2T_{c^2u} \qquad (u>0), \label{scale}\\
+ g_{c^2u}(x)&\le 2g_u(x+b)\qquad(x\in L), \label{shift}
+\end{align}
+where in~\eqref{shift} $b\in L$ is fixed and $u>0$ is sufficiently small depending on $b$.
+
+For~\eqref{scale}, write $\theta(s)=\sum_{n\in\Z}\exp(-\pi s n^2)$. Jacobi's transformation $\theta(s)=s^{-1/2}\theta(1/s)$ follows by Poisson summation on the Gaussian. As $\theta$ decreases,
+\[
+ \theta(s)=s^{-1/2}\theta(1/s)
+       \le s^{-1/2}\theta(1/(c^2s))=c\,\theta(c^2s).
+\]
+Now $T_u=\prod_S\theta(uw_S)$, so the sums converge and~\eqref{scale} follows from $c^d\le2$. For~\eqref{shift}, completing a square in each coordinate gives
+\[
+                  f(x+b)\le c^2 f(x)+\frac{c^2}{c^2-1}f(b).
+\]
+The exponential of $\pi u$ times the last term tends to one as $u$ tends to zero.
+
+For a surjective homomorphism of $L$ onto a group of order $m$, each of its fibres $C$ therefore satisfies
+\begin{equation}\label{resmass}
+                 \frac{T_u}{4m}\ \le\ G_u(C)\ \le\ \frac{4T_u}{m}
+\end{equation}
+for all sufficiently small $u>0$. In fact, translate each fibre into $C$ and sum~\eqref{shift} to get $T_{c^2u}\le 2mG_u(C)$. Translating $C$ into each of the fibres instead, at $u/c^2$, gives $mG_u(C)\le 2T_{u/c^2}$. Apply~\eqref{scale} in each case. There are only finitely many translations to consider. Fix $u_0>0$ so small that~\eqref{resmass} holds for $0<u\le u_0$ for all $Q_i$ and for all products of consecutive quotients.
+
+\lead{Choosing the finite set}
+Take a finite subset of $L$ of $G_{u_0}$-mass greater than $T_{u_0}/2$. By cofinality we may choose $B\in\family$ containing its image under $e$. We claim that for $A=e^{-1}(B)$ we can choose $0<u\le u_0$ so that
+\begin{equation}\label{half}
+                          G_u(A)=T_u/2 .
+\end{equation}
+
+Although $B$ is finite, $A$ need not be. We can, however, find eight pairwise disjoint translates $A+b_j$. At each step choose $e(b_j)$ outside the union of the finitely many sets $e(b_i)+B-B$ for $i<j$. This is possible since $e(L)$ is infinite. For sufficiently small $s>0$ we obtain from~\eqref{shift} and~\eqref{scale}
+\[
+       8G_{c^2s}(A)\le 2\sum_{j=1}^8 G_s(A+b_j)\le 2T_s\le 4T_{c^2s}.
+\]
+Choose such an $s$ with $c^2s<u_0$. On $[c^2s,u_0]$ both sums in~\eqref{half} are continuous, by domination by the summable weight $g_{c^2s}$. The claim follows from the intermediate value theorem. We keep this $B$ and $u$ fixed and write $T=T_u$.
+
+
+\lead{Consecutive residues}
+Fix $j=i+1$ and let $m=|Q_i|$ and $n=|Q_j|$. For $a\in Q_i$ let $p_a$ and $q_a$ be the masses in residue class $a$ of $A$ and $L\setminus A$, respectively. Use $p'_b,q'_b$ for $b\in Q_j$ and $p_{ab},q_{ab}$ for the joint classes. Put
+\[
+                   D_i=\sum_a p_a q_a,\qquad D_j=\sum_b p'_b q'_b.
+\]
+Thus $D_i$ is the mass, for the product weight, of pairs $(x,y)$ with $x\in A$, $y\notin A$ and equal residue in $Q_i$.
+
+We claim that
+\begin{equation}\label{signal}
+                        T^2\le64(mD_i+nD_j).
+\end{equation}
+Indeed, by~\eqref{resmass} the joint class $(a,b)$ has mass at least $T/(4mn)$. Also $mp_a\le4T$ and $nq'_b\le4T$. Hence
+\begin{align*}
+    T p_a q'_b
+    &\le4mn\,p_a q'_b(p_{ab}+q_{ab})\\
+    &\le16T\big(n p_{ab}q'_b+m p_a q_{ab}\big).
+\end{align*}
+Sum over $a,b$. On the left $\sum_a p_a=\sum_b q'_b=T/2$ by~\eqref{half}. On the right $\sum_a p_{ab}=p'_b$ and $\sum_b q_{ab}=q_a$. Cancelling $T$ proves~\eqref{signal}.
+
+\lead{A common weight}
+For $(x_i,y_i)$ as in~\eqref{pair}, write $W_{i,s}(z,v)=g_s(x_i)g_s(y_i)$. We have the identity
+\begin{equation}\label{energy}
+            f(x_i)+f(y_i)=f(z+v)+f(z)+2a_i f(v).
+\end{equation}
+To check it, let $\langle\, ,\,\rangle$ be the inner product with weights $w_S$. In each pair of coordinates the weights are $w_S$ and $a_iw_S$, so $H_i$ is self-adjoint. Expanding the left side gives $f(z+v)+f(z)$ together with
+\[
+          2\langle v,H_i v\rangle+2\langle H_i v,H_i v\rangle
+            =2\langle v,(H_i+H_i^2)v\rangle=2a_i f(v).
+\]
+Since $a_i/a_j\le N/(N-k)\le c$, the right side of~\eqref{energy} at $i$ is at most $c$ times the right side at $j$, for any $i,j$. Consequently
+\begin{equation}\label{domination}
+              W_{i,u}\le W_{0,u/c}\le W_{i,u/c^2}
+\end{equation}
+pointwise on the same pairs $(z,v)$.
+
+Let $M$ be the total mass of $W_{0,u/c}$ and let $S_i$ be its mass on the set where $x_i\in A$ and $y_i\notin A$. By the bijection in~\eqref{pair} and the first inequality in~\eqref{domination}, $D_i\le S_i$. By the second, writing $C$ for a residue class in $Q_i$, we have
+\begin{equation}\label{boundM}
+     0<M\le\sum_C G_{u/c^2}(C)^2
+            \le\frac{4T_{u/c^2}^2}{|Q_i|}
+            \le\frac{16T^2}{|Q_i|}.
+\end{equation}
+Here we used~\eqref{resmass} on one factor and summed the other, then applied~\eqref{scale}.
+
+\begin{proof}[Conclusion of the proof of Proposition~\ref{test}]
+Multiplying~\eqref{signal} by $M$ and applying~\eqref{boundM} for $i$ and $j$ gives, for each consecutive pair,
+\[
+                 M\le 1024(S_i+S_j).
+\]
+Each index occurs at most twice. Summing and using $k\le2(k-1)$ gives
+\[
+                 kM\le4096\sum_{i=0}^{k-1} S_i.
+\]
+The quotient $(\sum_i S_i)/M$ is the average number of indices with $x_i\in A$ and $y_i\notin A$ under the common weight. Some pair $(z,v)$ therefore works for at least $k/4096$ indices. Now use~\eqref{evaluate}.
+
+For $k=1$ choose $B$ containing $0$ and put $t=4N+1$ for any positive integer $N$. Choose $r^2=t$ and $w$ with $-rw\notin B$. Taking $V=w/2$ and $Z=-Vr$ gives the two images $0,-rw$. In either case distinct sufficiently large $N$ give distinct $t$, since $F$ has characteristic zero.
+\end{proof}
+
+
+\section{Defining the nonnegative integers}\label{finish}
+
+Suppose now that $(B_b)_{b\in F^m}$ is a definable cofinal family of finite sets as in Theorem~\ref{family}. For $u=(h,Z,V)$ write
+\[
+             P_u(y)\ \Longleftrightarrow\ Z+Vy\in B_h .
+\]
+For fixed $t$, call $x$ \emph{active} for $u$ if $P_u(r)$ and $P_u(-r)$ differ for some $r$ with $r^2=t-4x$. Consider the formula
+\begin{equation}\label{code}
+ \code_w(x)\ \Longleftrightarrow\
+ x\in B_b\ \land\ \exists y\,\big(y^2=t-4x\ \land\
+                 (P_u(y)\leftrightarrow\neg P_{u'}(y))\big),
+\end{equation}
+where $w=(b,t,u,u')$. It has $3m+5$ varying parameters. We use the same letter for an instance of a formula and the set it defines.
+
+The restriction $x\in B_b$ in~\eqref{code} is useful here. To obtain a prescribed subset of $B_b$ we need only control the two tests on the roots corresponding to elements of this finite set. The tests may disagree elsewhere without adding any points to $\code_w$.
+
+\newpage
+\begin{lemma}\label{select}
+For each $k\ge1$ there is an $A\subseteq\{0,\ldots,k-1\}$ with $|A|\ge k/4096$ such that every subset of $A$ is an instance of~\eqref{code}.
+\end{lemma}
+\begin{proof}
+Choose $b$ with $0,\ldots,k-1\in B_b$. For $x\in B_b$ let $r_x$ be a square root of $t-4x$, where $t$ will be chosen below. Consider the table
+\[
+                  \big(P_u(r_x),P_u(-r_x)\big)_{x\in B_b}.
+\]
+For each prescribed table the condition on $(r_x)_{x\in B_b}$ that some $u$ gives this table is definable. Apply Lemma~\ref{sign} with the distinct labels $4x$, $x\in B_b$, to each of these conditions. There are finitely many of them since $B_b$ is fixed. Of the infinitely many values of $t$ given by Proposition~\ref{test}, choose one outside all these exceptional sets. Choose $u$ as in that proposition and let $A$ be the set of active indices in $\{0,\ldots,k-1\}$.
+
+Let $U\subseteq A$. Change the signs of $r_x$ precisely for $x\in U$. The original table is still realizable on the new tuple, say by $u'$. At $x\in B_b\setminus U$ the two tests agree on both roots. At $x\in U$ their values are interchanged and these values are different. This gives $\code_{(b,t,u,u')}=U$. The table was used to find $u'$ and does not occur in~\eqref{code}.
+\end{proof}
+
+We next show why it suffices to have a fixed positive proportion of the indices. We identify the ordinary integers with their images in $F$. All inequalities between integers below refer to their usual order in $\Z$.
+
+\begin{lemma}\label{counting}
+Let $C,n$ be positive integers and let $B\subset F$ be a finite set containing $0,\ldots,n-1$. There is a $k\ge1$ such that for every $A\subseteq\{0,\ldots,k-1\}$ with $k\le C|A|$, there are $U,V\subseteq A$ and $d\in F^\times$ for which
+\begin{equation}\label{exact}
+               \{x\in B:dx\in U-V\}=\{0,\ldots,n-1\}.
+\end{equation}
+\end{lemma}
+\begin{proof}
+We want $u_i,v_i\in A$ with $u_i-v_i=di$ for $0\le i<n$. Differences $u_i-v_j$ with $i\ne j$ must not introduce other elements of $B$. We choose the pairs in separate blocks, with gaps large enough to rule this out before we choose $d$.
+
+Put $L=(C+1)n$ and $M=(4L)^n+1$. Only finitely many integers belong to the set
+\[
+           \{(q-p)b:0\le p,q<M,\ p,q\in\Z,\ b\in B\}.
+\]
+Let $R$ be a nonnegative integer bounding their absolute values. Put $r=R+Mn+1$ and $k=2Lr$. Take $A$ as in the statement. Then $|A|\ge k/C\ge2nr$. In the increasing list of elements of $A$ take the first $r$ elements, skip the next $r$, take the next $r$ and so on until we have $n$ blocks $A_0,\ldots,A_{n-1}$. Elements of different blocks differ by more than $r$ in absolute value.
+
+For $0\le p<M$ and $u_i\in A_i$ form the tuple
+\[
+                          (u_i+pi)_{0\le i<n}.
+\]
+Each entry is a nonnegative integer less than $2k$, since $Mn\le k$. There are $Mr^n>(2k)^n$ choices, so two give the same tuple, say
+\[
+                  u_i+pi=v_i+qi\qquad (0\le i<n).
+\]
+We have $p\ne q$, since for a fixed $p$ the tuple determines every $u_i$. Put $d=q-p$, $U=\{u_i:0\le i<n\}$ and $V=\{v_i:0\le i<n\}$. The diagonal differences are $di$. If $u_i-v_j=dx$ for $x\in B$, then $|u_i-v_j|\le R$ by the choice of $R$, so $i=j$. This proves~\eqref{exact}.
+\end{proof}
+
+\newpage
+\begin{proof}[Proof of Theorem~\ref{family}]
+Consider the family
+\begin{equation}\label{int}
+  \interval_{a,d,w,w'}(x)\ \Longleftrightarrow\
+   x\in B_a\ \land\
+    \exists s\,\exists z\,\big(\code_w(s)\land\code_{w'}(z)\land s-z=dx\big).
+\end{equation}
+Every instance is finite and the number of varying parameters is $7m+11$. For $n\ge1$, choose $B_a$ containing $0,\ldots,n-1$. Use Lemma~\ref{counting} with $B_a$ and $C=4096$ to choose $k$. Now apply Lemma~\ref{select} for this $k$. The set $B_b$ containing $0,\ldots,k-1$ in the proof of that lemma can be chosen independently of $B_a$. For the resulting $A$, take $U,V,d$ from Lemma~\ref{counting}. We can write $U=\code_w$ and $V=\code_{w'}$. Thus~\eqref{int} defines exactly $\{0,\ldots,n-1\}$.
+
+It follows that the nonnegative integers are definable in $F$. Indeed, $x$ is a nonnegative integer if and only if some instance $I$ of~\eqref{int} satisfies
+\[
+                 0\in I,\qquad
+                 \forall z\in I\ \big(z=x\ \lor\ z+1\in I\big).
+\]
+For $x$ a nonnegative integer, take $I=\{0,\ldots,x\}$. If $x$ is not a nonnegative integer, induction gives $0,1,2,\ldots\in I$, which is impossible since $I$ is finite and $F$ has characteristic zero. The condition quantifies only over the parameters in~\eqref{int} and elements of $F$. The set it defines and its complement are both infinite, since the complement contains all negative integers. This contradicts minimality.
+\end{proof}
+
+\lead{Formal proof}
+The Lean proofs of Theorems~\ref{main} and~\ref{family} use mathlib~\cite{ML}. The theta transformation in Section~\ref{lattice} follows from David Loeffler's formalization of Poisson summation for the Gaussian. The accompanying files include the proofs and instructions for checking them.
+
+\lead{Use of AI tools}
+The research, the programs and a draft of this paper were developed with the assistance of AI models. The main AI contributions to the proof came from GPT-6.3 Astra. The author is responsible for the content.
+
+
+\begin{thebibliography}{9}
+\fontsize{10.35}{12.55}\selectfont
+\setlength{\itemsep}{2.2pt}\setlength{\parskip}{0pt}\raggedright
+\bibitem{BF}
+L.~Bary-Soroker and A.~Fehm,
+\href{https://arxiv.org/abs/1106.1310}{\emph{Open problems in the theory of ample fields}},
+Sémin. Congr. \textbf{27} (2013), 1--11.
+\bibitem{CFTY}
+G.~Conant, J.~Freitag, C.~Terry and J.~Ye,
+\href{https://arxiv.org/abs/2611.31356v2}{\emph{Progress on the stable fields conjecture}},
+arXiv:2611.31356v2 (2026).
+\bibitem{Fuk}
+K.~Fukuzaki,
+\href{https://www.kurims.kyoto-u.ac.jp/~kyodo/kokyuroku/contents/pdf/1390-5.pdf}{\emph{On minimal fields}},
+{\refroman Sūrikaisekikenkyūsho Kōkyūroku} \textbf{1390} (2004), 30--33.
+\bibitem{KTW}
+K.~Krupi\'nski, P.~Tanovi\'c and F.~O.~Wagner,
+\href{https://doi.org/10.4064/fm222-2-4}{\emph{Around Podewski's conjecture}},
+Fund. Math. \textbf{222} (2013), 175--193.
+\bibitem{ML}
+The mathlib Community,
+\href{https://arxiv.org/abs/1910.09336}{\emph{The Lean mathematical library}},
+Proc. 9th ACM SIGPLAN International Conference on Certified Programs and Proofs (2020), 367--381.
+\bibitem{P}
+K.-P.~Podewski, \emph{Minimale Ringe}, Math.-Phys. Semesterber. \textbf{22} (1975), 193--197.
+\bibitem{W}
+F.~O.~Wagner,
+\href{https://doi.org/10.2307/2695078}{\emph{Minimal fields}},
+J. Symbolic Logic \textbf{65} (2000), 1833--1835.
+\end{thebibliography}
+\end{document}

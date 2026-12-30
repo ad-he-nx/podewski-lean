@@ -1,0 +1,172 @@
+version: v0.4
+project:
+  name: A proof of Podewski’s conjecture in characteristic zero
+  description: |-
+    Let F be a field of characteristic zero. Suppose every subset of F definable in the language of rings, with parameters from F, is finite or cofinite. Then every nonconstant polynomial over F has a root in F. This is the characteristic-zero case of Podewski’s conjecture. Minimality is imposed only on F itself.
+
+    The key obstruction concerns families of finite subsets of F. In any minimal expansion of F, no single formula with a fixed number of parameter variables can define a family in which every finite subset of F lies in some member. Such a family would allow one formula to define all the initial segments of the nonnegative integers as the parameters vary. This would make the nonnegative integers definable in F, contradicting minimality.
+  authors:
+  - Adam Henriksson
+  responsible_maintainers:
+  - Adam Henriksson
+  license: CC-BY-4.0
+classification:
+  arxiv:
+  - math.LO
+  msc2020:
+  - 12L12
+  - 03C60
+  - 03C40
+sources:
+- title: A proof of Podewski’s conjecture in characteristic zero
+  authors:
+  - Adam Henriksson
+  location: paper.pdf
+  id: doi:10.5281/zenodo.25778108
+  type: paper
+  relationship: formalizes
+  note: >-
+    Manuscript revised 30 December 2026. Theorems 1 and 2 appear on p. 1.
+    Section 2 reduces Theorem 1 to Theorem 2. Page 9 describes the Lean
+    proofs and the use of AI tools.
+  author_endorsement: participated
+  license: CC-BY-4.0
+- title: Minimale Ringe
+  authors:
+  - Klaus-Peter Podewski
+  location: Math.-Phys. Semesterber. 22 (1975), no. 2, 193–197
+  type: paper
+  relationship: background
+  note: Source of the conjecture that every infinite minimal field is algebraically closed. Reference [6].
+- title: Minimal fields
+  authors:
+  - Frank O. Wagner
+  location: Journal of Symbolic Logic 65 (2000), 1833–1835
+  id: doi:10.2307/2695078
+  type: paper
+  relationship: background
+  note: Proves the conjecture in positive characteristic. Reference [7].
+- title: Around Podewski’s conjecture
+  authors:
+  - Krzysztof Krupiński
+  - Predrag Tanović
+  - Frank O. Wagner
+  location: Fundamenta Mathematicae 222 (2013), 175–193, Lemma 2.1, Proposition 2.3 and Theorem 1
+  id: doi:10.4064/fm222-2-4
+  type: paper
+  relationship: adapts
+  note: >-
+    Proves the conjecture for symmetric minimal fields. Section 2 of the preprint
+    adapts the reduction and the algebraic closure argument to work inside the
+    given field. It also uses Pillay’s criterion for cofiniteness. Reference [4].
+- title: Open problems in the theory of ample fields
+  authors:
+  - Lior Bary-Soroker
+  - Arno Fehm
+  location: Séminaires et Congrès 27 (2013), 1–11, Section 6.2
+  id: https://arxiv.org/abs/1106.1310
+  type: paper
+  relationship: background
+  note: Gives Jochen Koenigsmann’s proof for ample minimal fields. Reference [1].
+- title: Progress on the Stable Fields Conjecture
+  authors:
+  - G. Conant
+  - J. Freitag
+  - C. Terry
+  - J. Ye
+  location: arXiv:2611.31356v2 (2026), Corollary 5.6
+  id: https://arxiv.org/abs/2611.31356v2
+  type: paper
+  relationship: background
+  note: Proves that every infinite bounded minimal field is algebraically closed. Reference [2].
+- title: On minimal fields
+  authors:
+  - Kenji Fukuzaki
+  location: Sūrikaisekikenkyūsho Kōkyūroku 1390 (2004), 30–33, Section 2
+  id: https://www.kurims.kyoto-u.ac.jp/~kyodo/kokyuroku/contents/pdf/1390-5.pdf
+  type: paper
+  relationship: background
+  note: >-
+    Reduces the conjecture to excluding a formula whose fibres and their
+    complements both have size at least n for cofinitely many parameters,
+    for each n. Reference [3].
+- title: The Lean mathematical library
+  authors:
+  - The mathlib Community
+  location: Proceedings of the 9th ACM SIGPLAN International Conference on Certified Programs and Proofs (2020), 367–381
+  id: doi:10.1145/3372885.3373824
+  type: paper
+  relationship: background
+  note: >-
+    Describes the library used in the formalization. Section 4 relies on David
+    Loeffler’s formalization of Poisson summation for the Gaussian. Reference [5].
+related_formalizations:
+- id: https://zenodo.org/records/25778108
+  relationship: adapts
+  note: >-
+    The MinimalFields library and Verify.lean in Podewski-Lean.zip are
+    reproduced byte for byte. The comparison targets apply UP0540 and
+    MF.Expansion.no_cofinal_expansion directly. The original proof export
+    can be regenerated with the pinned toolchain from these sources.
+status:
+  scope: >-
+    Both numbered theorems are comparison targets. The library also contains
+    the IsAlgClosed formulation, a variant with explicitly finite parameter
+    sets, and a version of Theorem 2 for definable field operations.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms:
+  - propext
+  - Classical.choice
+  - Quot.sound
+fidelity:
+  divergences: |-
+    Theorem 1 expresses nonconstancy by a positive natural degree. Theorem 2 uses m coordinates indexed by Fin m and one additional coordinate for the element. In both statements the entire field is available as parameters, each formula using only finitely many of them.
+
+    In Lemma 4 the proof fixes the sign vector before taking a cofinite set. A finite intersection gives uniformity over all sign vectors. The lattice identity in Proposition 5 is proved by expanding each pair of coordinates. In Lemma 7 the hypothesis about containing the target interval is used in the application to MF.Expansion.exact_window.
+automation:
+  methods:
+  - method: agent
+    models:
+    - GPT-6.3 Astra
+    framework: OpenAI
+    tool_setup: >-
+      The preprint reports AI assistance with the research, programs and a
+      draft of the manuscript. It credits GPT-6.3 Astra with the main AI
+      contributions to the proof.
+    cost:
+      wall_time: not tracked
+      spend_usd: not tracked
+      hardware: not tracked
+  - method: agent
+    models:
+    - GPT-6
+    framework: OpenAI Codex
+    tool_setup: >-
+      OpenAI Codex (GPT-6) prepared the two comparison statements from the
+      preprint, the corresponding applications of the library proofs, the verification
+      workflow, documentation and submission metadata.
+    cost:
+      wall_time: not tracked
+      spend_usd: not tracked
+      hardware: not tracked
+  spend_usd: not tracked
+review:
+  status: self-assessed
+  notes: The preprint reports that the results have not been independently reviewed.
+alignment:
+  namespace: Podewski
+  statements:
+  - source: >-
+      Section 1, p. 1, Theorem 1. Every polynomial of positive degree over
+      a minimal field of characteristic zero has a root in the field.
+    lean: Podewski.polynomial_root
+    module: Solution
+    status: proved
+  - source: >-
+      Section 1, p. 1, Theorem 2. No uniformly definable family of finite
+      subsets of a minimal expansion of a field of characteristic zero is
+      cofinal among all finite sets.
+    lean: Podewski.no_cofinal_family
+    module: Solution
+    status: proved
